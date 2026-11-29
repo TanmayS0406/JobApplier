@@ -219,6 +219,15 @@ public sealed class JobMcpServer
         }
     }
 
+    /// <summary>The user's answer, and the path of a file they attached to it (if any) so the form can take it.</summary>
+    private static string AnswerText(HelpResponse response)
+    {
+        var text = response.Text.Length == 0 ? "The user answered with a file only (no text)." : "The user answered: " + response.Text;
+        if (response.FilePath == null) return text;
+        return text + "\nThe user also attached this file: " + response.FilePath +
+               "\nUpload it with browser_file_upload where the form asks for it. Use only that file for this purpose.";
+    }
+
     private async Task<string> WaitForUserAsync(Guid jobId, JsonObject args, CancellationToken cancellationToken)
     {
         var kind = ((string?)args["kind"] ?? "other").ToLowerInvariant() switch
@@ -244,7 +253,7 @@ public sealed class JobMcpServer
                 return response.Action switch
                 {
                     "done" => "The user says they have dealt with it. Take a fresh browser_snapshot and continue from what the page shows now.",
-                    "answer" => "The user answered: " + response.Text,
+                    "answer" => AnswerText(response),
                     "yes" => "The user said YES: go ahead.",
                     "approve" => "The user reviewed the form and APPROVES. Click the final Submit / Send application button now, then confirm the result.",
                     "submitted" => "The user submitted the application themselves. Take a browser_snapshot to confirm if you can, then finish with result Submitted.",

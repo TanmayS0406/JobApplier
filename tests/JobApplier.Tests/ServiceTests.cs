@@ -1048,6 +1048,22 @@ public class JobMcpServerTests
     }
 
     [Fact]
+    public async Task wait_for_user_passes_an_attached_file_path_back_to_the_model()
+    {
+        var (server, store, _, _, id, env, broker) = CreateWithBroker();
+        using var _e = env;
+        await server.HandleAsync(id, Call("wait_for_user", new JsonObject { ["kind"] = "question", ["message"] = "Upload your certificate?" }), default);
+        var requestId = store.Read(id, r => r.PendingHelp!.Id)!;
+
+        broker.Resolve(id, requestId, new HelpResponse("answer", "", @"C:\jobs\answer-files\cert.pdf"));
+
+        var response = await server.HandleAsync(id, Call("wait_for_user", new JsonObject { ["kind"] = "question", ["message"] = "", ["request_id"] = requestId }), default);
+        var text = Text(response);
+        Assert.Contains(@"attached this file: C:\jobs\answer-files\cert.pdf", text);
+        Assert.Contains("browser_file_upload", text);
+    }
+
+    [Fact]
     public async Task An_approval_reaches_a_model_that_timed_out_and_re_asked_without_the_request_id()
     {
         var (server, store, _, _, id, env, broker) = CreateWithBroker();

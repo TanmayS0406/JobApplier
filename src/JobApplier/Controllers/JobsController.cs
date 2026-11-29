@@ -128,19 +128,45 @@ public class JobsController : Controller
 
     /// <summary>The user's response to a captcha / verification / question / review request.</summary>
     [HttpPost]
-    public IActionResult Help(Guid id, string requestId, string action, string? text)
+    public async Task<IActionResult> Help(Guid id, string requestId, string action, string? text, IFormFile? attachment, CancellationToken cancellationToken)
     {
         if (!HelpActions.Contains(action)) return BadRequest("Unknown action.");
         text = (text ?? "").Trim();
-        if (action == "answer" && text.Length == 0) return BadRequest("Type an answer first.");
+        var hasFile = attachment is { Length: > 0 };
+        if (action == "answer" && text.Length == 0 && !hasFile) return BadRequest("Type an answer or attach a file first.");
+        if (hasFile && attachment!.Length > MaxFileBytes) return BadRequest("The file is larger than 20 MB.");
 
-        var request = _help.Resolve(id, requestId, new HelpResponse(action, text));
-        if (request == null) return Conflict("That request is no longer waiting.");
+        // The file is saved before the answer is handed over, because the agent gets its path with the answer.
+        string? savedPath = null;
+        if (hasFile && action == "answer") savedPath = await SaveAnswerFileAsync(id, attachment!, cancellationToken);
 
-        // Questions are asked once: the answer is kept and given to every later application automatically.
-        if (HelpPolicy.ShouldRemember(request, action)) _profile.AddAnswer(request.Message, text);
+        var request = _help.Resolve(id, requestId, new HelpResponse(action, text, savedPath));
+        if (request == null)
+        {
+            if (savedPath != null) System.IO.File.Delete(savedPath);
+            return Conflict("That request is no longer waiting.");
+        }
+
+        // Questions are asked once: the answer is kept and given to every later application automatically. A file is not kept.
+        if (HelpPolicy.ShouldRemember(request, action) && text.Length > 0) _profile.AddAnswer(request.Message, text);
 
         return IsFetch() ? Ok() : RedirectToAction(nameof(Details), new { id });
+    }
+
+    /// <summary>Saves a file attached to an answer in the job's workspace, under a unique name, and returns its full path.</summary>
+    private async Task<string> SaveAnswerFileAsync(Guid jobId, IFormFile file, CancellationToken cancellationToken)
+    {
+        var folder = Path.Combine(_paths.EnsureWorkspace(jobId), "answer-files");
+        Directory.CreateDirectory(folder);
+
+        var name = Path.GetFileName(file.FileName);
+        foreach (var c in Path.GetInvalidFileNameChars()) name = name.Replace(c, '_');
+        if (name.Length == 0) name = "attachment";
+
+        var path = Path.Combine(folder, $"{Guid.NewGuid():N}-{name}");
+        await using var stream = System.IO.File.Create(path);
+        await file.CopyToAsync(stream, cancellationToken);
+        return path;
     }
 
     /// <summary>

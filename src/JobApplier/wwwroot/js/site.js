@@ -32,6 +32,8 @@
         // Never replace the DOM while the user is typing an answer inside it.
         const userIsTyping = () => {
             const active = document.activeElement;
+            // A file chosen for an answer counts too: redrawing the card would drop it.
+            if (el.querySelector('.help-file-input')?.files.length) return true;
             return !!active && el.contains(active) && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName);
         };
 
@@ -189,6 +191,37 @@
         dialog.showModal();
     });
 
+    // ---------- files for an answer: [data-help-drop] ----------
+    // The label holds a hidden file input. Choosing a file or dropping one on the label fills the input and shows the name.
+    function showHelpFile(input) {
+        const name = input.files[0]?.name ?? '';
+        const label = input.closest('[data-help-drop]');
+        if (label) label.querySelector('.help-file-name').textContent = name;
+    }
+    document.addEventListener('change', (event) => {
+        if (event.target instanceof HTMLInputElement && event.target.classList.contains('help-file-input')) showHelpFile(event.target);
+    });
+    document.addEventListener('dragover', (event) => {
+        const zone = event.target.closest?.('[data-help-drop]');
+        if (!zone) return;
+        event.preventDefault();
+        zone.classList.add('over');
+    });
+    document.addEventListener('dragleave', (event) => {
+        event.target.closest?.('[data-help-drop]')?.classList.remove('over');
+    });
+    document.addEventListener('drop', (event) => {
+        const zone = event.target.closest?.('[data-help-drop]');
+        if (!zone) return;
+        event.preventDefault();
+        zone.classList.remove('over');
+        const input = zone.querySelector('.help-file-input');
+        if (input && event.dataTransfer.files.length > 0) {
+            input.files = event.dataTransfer.files;
+            showHelpFile(input);
+        }
+    });
+
     // ---------- answering a help request: [data-help-form] ----------
     document.addEventListener('submit', async (event) => {
         const form = event.target;
@@ -207,7 +240,9 @@
         event.preventDefault();
         const submitter = event.submitter;
         const data = new FormData(form, submitter);
-        if (submitter?.value === 'answer' && !String(data.get('text') ?? '').trim()) {
+        const attachment = data.get('attachment');
+        const hasFile = attachment instanceof File && attachment.size > 0;
+        if (submitter?.value === 'answer' && !String(data.get('text') ?? '').trim() && !hasFile) {
             form.querySelector('input[name="text"]')?.focus();
             return;
         }

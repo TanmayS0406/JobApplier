@@ -190,6 +190,10 @@ meter.band-low::-moz-meter-bar { background: var(--low); }
 .help-message { font-weight: 600; margin: .4rem 0 .1rem; white-space: pre-wrap; }
 .help-form { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .6rem; align-items: center; }
 .help-form .grow { flex: 1; min-width: 240px; }
+.help-file { display: inline-flex; align-items: center; gap: .4rem; padding: .4rem .7rem; border: 1px dashed var(--line); border-radius: 8px; cursor: pointer; }
+.help-file.over { border-color: var(--accent, #4a8fe7); background: rgba(74, 143, 231, .08); }
+.help-file-input { display: none; }
+.help-file-name { color: var(--muted); max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ---- details ---- */
 .crumbs { margin: 0 0 .8rem; }

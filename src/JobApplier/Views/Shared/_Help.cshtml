@@ -19,6 +19,11 @@
     {
         case HelpKind.Question:
             <input type="text" name="text" class="grow" placeholder="Your answer" autocomplete="off" />
+            <label class="help-file" data-help-drop>
+                <input type="file" name="attachment" class="help-file-input" />
+                <span>Attach or drop a file</span>
+                <span class="help-file-name small"></span>
+            </label>
             <button type="submit" name="action" value="answer" class="btn primary">Send answer</button>
             <button type="submit" name="action" value="skip" class="btn ghost">Skip this job</button>
             break;

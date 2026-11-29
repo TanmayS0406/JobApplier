@@ -4,7 +4,10 @@ using JobApplier.Domain;
 namespace JobApplier.Services;
 
 /// <summary>What the user did in the UI in response to a help request.</summary>
-public sealed record HelpResponse(string Action, string Text);
+/// <summary>
+/// <paramref name="FilePath"/> is a file the user attached to the answer, saved in the job's workspace; null when there is none.
+/// </summary>
+public sealed record HelpResponse(string Action, string Text, string? FilePath = null);
 
 public enum HelpWaitStatus
 {
@@ -97,7 +100,7 @@ public sealed class HumanHelpBroker
         if (!pending.Completion.TrySetResult(response)) return null;
 
         _store.Update(jobId, r => r.PendingHelp = null);
-        _store.Log(jobId, "help", "You responded: " + Describe(response));
+        _store.Log(jobId, "help", "You responded: " + Describe(response) + (response.FilePath != null ? " and attached a file" : ""));
         return pending.Request;
     }
 
