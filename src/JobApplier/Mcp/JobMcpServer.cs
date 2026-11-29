@@ -182,7 +182,7 @@ public sealed class JobMcpServer
             required: new[] { "company", "site_url" }),
 
         Tool("read_verification_email",
-            "Only when the site says it e-mailed a verification code or confirmation link to the user's address (after creating an account or signing in). " +
+            "Only when the site says it e-mailed a verification code or confirmation link to the user's address (after creating an account or signing in), or a password-reset link after you asked it to reset a forgotten password. " +
             "The app looks in the user's mailbox for that mail and returns just the code and/or link - nothing else from the mail. Wait about 15 seconds after the site sent it before the first call; " +
             "if it says nothing has arrived, wait about 20 seconds and call again. If it says it cannot be used, fall back to wait_for_user (kind=verification).",
             new JsonObject { ["site_url"] = new JsonObject { ["type"] = "string", ["description"] = "The address of the site that sent the mail (the page you are on), to recognise it." } },

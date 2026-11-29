@@ -237,11 +237,13 @@ public class PromptTests
         foreach (var autoSubmit in new[] { true, false })
         {
             var p = Prompts.ApplyInstructions(autoSubmit);
-            var newAccount = p.IndexOf("Create a NEW account", StringComparison.Ordinal);
-            var handOver = p.IndexOf("refuses the new account", StringComparison.Ordinal);
+            var newAccount = p.IndexOf("Create account", StringComparison.Ordinal);
+            var forgot = p.IndexOf("\"Forgot password\"", StringComparison.Ordinal);
+            var handOver = p.IndexOf("wait_for_user (kind=verification)", forgot, StringComparison.Ordinal);
 
-            Assert.True(newAccount >= 0, "the agent must be told to create a new account when sign-in fails");
-            Assert.True(handOver > newAccount, "handing over to the user comes only after the new account was refused");
+            Assert.True(newAccount >= 0, "the agent must be told to create an account when sign-in fails");
+            Assert.True(forgot > newAccount, "forgot password is the fallback once the e-mail is already registered");
+            Assert.True(handOver > forgot, "the user is asked only when the password reset cannot be completed");
         }
     }
 
