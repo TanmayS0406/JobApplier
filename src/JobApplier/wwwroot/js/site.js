@@ -32,7 +32,9 @@
         // Never replace the DOM while the user is typing an answer inside it.
         const userIsTyping = () => {
             const active = document.activeElement;
-            // A file chosen for an answer counts too: redrawing the card would drop it.
+            // A file chosen for an answer counts too: redrawing the card would drop it. So does the file dialog being open:
+            // its choice would then go to an input that the redraw has already replaced.
+            if (Date.now() < filePickingUntil) return true;
             if (el.querySelector('.help-file-input')?.files.length) return true;
             return !!active && el.contains(active) && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName);
         };
@@ -193,14 +195,26 @@
 
     // ---------- files for an answer: [data-help-drop] ----------
     // The label holds a hidden file input. Choosing a file or dropping one on the label fills the input and shows the name.
+    // While the file dialog is open the card is not redrawn (see userIsTyping in startPolling); this holds until a file is chosen
+    // or the dialog is cancelled, with a two-minute limit in case neither event comes.
+    var filePickingUntil = 0;
     function showHelpFile(input) {
         const name = input.files[0]?.name ?? '';
         const label = input.closest('[data-help-drop]');
         if (label) label.querySelector('.help-file-name').textContent = name;
     }
-    document.addEventListener('change', (event) => {
-        if (event.target instanceof HTMLInputElement && event.target.classList.contains('help-file-input')) showHelpFile(event.target);
+    document.addEventListener('click', (event) => {
+        if (event.target.closest?.('[data-help-drop]')) filePickingUntil = Date.now() + 120000;
     });
+    document.addEventListener('change', (event) => {
+        if (event.target instanceof HTMLInputElement && event.target.classList.contains('help-file-input')) {
+            filePickingUntil = 0;
+            showHelpFile(event.target);
+        }
+    });
+    document.addEventListener('cancel', (event) => {
+        if (event.target instanceof HTMLInputElement && event.target.classList.contains('help-file-input')) filePickingUntil = 0;
+    }, true);
     document.addEventListener('dragover', (event) => {
         const zone = event.target.closest?.('[data-help-drop]');
         if (!zone) return;
